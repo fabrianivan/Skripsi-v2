@@ -96,14 +96,18 @@ func CreateRekamMedik(c *gin.Context) {
 		codeStr = fmt.Sprintf("%d", codeNum)
 	}
 
+	rows := make([]models.RekamMedik, 0, len(input.ListGejala))
 	for _, gID := range input.ListGejala {
-		rm := models.RekamMedik{
+		rows = append(rows, models.RekamMedik{
 			Kode:       codeStr,
 			KategoriID: input.KategoriID,
 			IDPenyakit: input.IDPenyakit,
 			IDGejala:   gID,
-		}
-		database.DB.Create(&rm)
+		})
+	}
+	if err := database.DB.Create(&rows).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": true, "error_msg": "Gagal menyimpan data"})
+		return
 	}
 
 	database.RecalculateRules()

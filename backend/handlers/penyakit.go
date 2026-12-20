@@ -56,7 +56,10 @@ func CreatePenyakit(c *gin.Context) {
 		NamaPenyakit: name,
 		Solusi:       strings.TrimSpace(input.Solusi),
 	}
-	database.DB.Create(&p)
+	if err := database.DB.Create(&p).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": true, "error_msg": "Gagal menyimpan data"})
+		return
+	}
 	c.JSON(http.StatusOK, gin.H{"error": false, "data": p})
 }
 
@@ -84,7 +87,10 @@ func UpdatePenyakit(c *gin.Context) {
 	p.KategoriID = input.KategoriID
 	p.NamaPenyakit = name
 	p.Solusi = strings.TrimSpace(input.Solusi)
-	database.DB.Save(&p)
+	if err := database.DB.Save(&p).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": true, "error_msg": "Gagal menyimpan data"})
+		return
+	}
 
 	c.JSON(http.StatusOK, gin.H{"error": false, "data": p})
 }

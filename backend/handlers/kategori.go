@@ -45,7 +45,10 @@ func CreateKategori(c *gin.Context) {
 	}
 
 	k := models.Kategori{NamaKategori: name}
-	database.DB.Create(&k)
+	if err := database.DB.Create(&k).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": true, "error_msg": "Gagal menyimpan data"})
+		return
+	}
 	c.JSON(http.StatusOK, gin.H{"error": false, "data": k})
 }
 
@@ -71,7 +74,10 @@ func UpdateKategori(c *gin.Context) {
 	}
 
 	k.NamaKategori = name
-	database.DB.Save(&k)
+	if err := database.DB.Save(&k).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": true, "error_msg": "Gagal menyimpan data"})
+		return
+	}
 	c.JSON(http.StatusOK, gin.H{"error": false, "data": k})
 }
 
