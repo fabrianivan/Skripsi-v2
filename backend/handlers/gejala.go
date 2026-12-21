@@ -180,14 +180,31 @@ func DeleteGejala(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"error": false, "message": "Gejala berhasil dihapus"})
 }
 
+const maxGejalaImageSize = 5 << 20 // 5 MB
+
+var allowedGejalaImageExt = map[string]bool{
+	".jpg": true, ".jpeg": true, ".png": true, ".gif": true, ".webp": true,
+}
+
 func UploadGejalaImage(c *gin.Context) {
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, maxGejalaImageSize+(1<<20))
 	file, err := c.FormFile("image")
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": true, "error_msg": "File gambar tidak ditemukan"})
 		return
 	}
+	if file.Size > maxGejalaImageSize {
+		c.JSON(http.StatusBadRequest, gin.H{"error": true, "error_msg": "Ukuran gambar maksimal 5 MB"})
+		return
+	}
 
-	ext := filepath.Ext(file.Filename)
+	// Files in uploads/ are served as-is, so only accept image types; an
+	// .html or .svg upload would otherwise run script on the API origin.
+	ext := strings.ToLower(filepath.Ext(file.Filename))
+	if !allowedGejalaImageExt[ext] {
+		c.JSON(http.StatusBadRequest, gin.H{"error": true, "error_msg": "Format gambar harus jpg, jpeg, png, gif atau webp"})
+		return
+	}
 	newFileName := fmt.Sprintf("gejala_%d%s", time.Now().UnixNano(), ext)
 	dst := filepath.Join("uploads", newFileName)
 
