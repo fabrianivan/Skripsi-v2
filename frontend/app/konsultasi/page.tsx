@@ -55,7 +55,10 @@ export default function KonsultasiPage() {
         setKategoriList(data);
         if (data.length > 0) setSelectedKategori(data[0].kategori_penyakit);
       })
-      .catch((err) => console.error(err));
+      .catch((err: Error) => {
+        console.error(err);
+        setErrorMsg(`Gagal memuat kategori: ${err.message}`);
+      });
   }, []);
 
   // Load Tree Data when category changes
@@ -71,7 +74,10 @@ export default function KonsultasiPage() {
         });
         setExpandedParents(exp);
       })
-      .catch((err) => console.error(err));
+      .catch((err: Error) => {
+        console.error(err);
+        setErrorMsg(`Gagal memuat daftar gejala: ${err.message}`);
+      });
   }, [selectedKategori]);
 
   const toggleParent = (parentId: number) => {
@@ -163,6 +169,11 @@ export default function KonsultasiPage() {
       }));
 
       const res = await api.konsultasi(selectedKategori, metode, payload);
+      if (res.error) {
+        setResult(null);
+        setErrorMsg(res.error_msg || "Gagal melakukan diagnosa ke server.");
+        return;
+      }
       setResult(res);
       setTimeout(() => {
         document.getElementById("hasil-diagnosa-section")?.scrollIntoView({ behavior: "smooth" });

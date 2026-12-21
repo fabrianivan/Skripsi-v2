@@ -21,7 +21,10 @@ func ListKategori(c *gin.Context) {
 }
 
 func GetKategori(c *gin.Context) {
-	id := c.Param("id")
+	id, ok := paramID(c)
+	if !ok {
+		return
+	}
 	var k models.Kategori
 	if err := database.DB.First(&k, id).Error; err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": true, "error_msg": "Kategori tidak ditemukan"})
@@ -53,7 +56,10 @@ func CreateKategori(c *gin.Context) {
 }
 
 func UpdateKategori(c *gin.Context) {
-	id := c.Param("id")
+	id, ok := paramID(c)
+	if !ok {
+		return
+	}
 	var k models.Kategori
 	if err := database.DB.First(&k, id).Error; err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": true, "error_msg": "Kategori tidak ditemukan"})
@@ -82,7 +88,10 @@ func UpdateKategori(c *gin.Context) {
 }
 
 func DeleteKategori(c *gin.Context) {
-	id := c.Param("id")
+	id, ok := paramID(c)
+	if !ok {
+		return
+	}
 	database.DB.Delete(&models.Kategori{}, id)
 	c.JSON(http.StatusOK, gin.H{"error": false, "message": "Kategori berhasil dihapus"})
 }

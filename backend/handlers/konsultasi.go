@@ -62,7 +62,7 @@ func Konsultasi(c *gin.Context) {
 	}
 
 	// Build Gejala Terpicu list with calculated membership degree mu
-	var gejalaTerpicuList []models.GejalaTerpicuInfo
+	gejalaTerpicuList := []models.GejalaTerpicuInfo{}
 	for _, gInput := range req.Gejala {
 		dg := gejalaDetailMap[gInput.IDGejala]
 		minVal, maxVal := fuzzy.MinMax(gInput.Interval)
@@ -125,7 +125,7 @@ func Konsultasi(c *gin.Context) {
 	}
 
 	// Build Rule Terpicu summary
-	var ruleTerpicuList []models.RuleTerpicuInfo
+	ruleTerpicuList := []models.RuleTerpicuInfo{}
 	for _, group := range diseaseMap {
 		if group.MatchedRules > 0 {
 			var matchedNames []string
@@ -143,7 +143,7 @@ func Konsultasi(c *gin.Context) {
 	}
 
 	// Calculate Defuzzification & Severity for each triggered disease
-	var hasilList []models.HasilDiagnosaPenyakit
+	hasilList := []models.HasilDiagnosaPenyakit{}
 
 	for _, group := range diseaseMap {
 		if group.MatchedRules == 0 {
@@ -191,9 +191,24 @@ func Konsultasi(c *gin.Context) {
 		}
 	}
 
-	// Sort results descending by score
+	// diseaseMap is iterated in random order, so sort both lists fully to
+	// keep the response (and the selected disease) the same for the same input.
+	sort.Slice(ruleTerpicuList, func(i, j int) bool {
+		return ruleTerpicuList[i].IDPenyakit < ruleTerpicuList[j].IDPenyakit
+	})
+
+	// Sort results descending by score; on a tie prefer the disease with fewer
+	// rule symptoms left unmatched (as the original thesis app did), then by ID.
 	sort.Slice(hasilList, func(i, j int) bool {
-		return hasilList[i].Persentase > hasilList[j].Persentase
+		a, b := hasilList[i], hasilList[j]
+		if a.Persentase != b.Persentase {
+			return a.Persentase > b.Persentase
+		}
+		missA, missB := a.TotalGejalaRule-a.GejalaCocok, b.TotalGejalaRule-b.GejalaCocok
+		if missA != missB {
+			return missA < missB
+		}
+		return a.IDPenyakit < b.IDPenyakit
 	})
 
 	var selectedPenyakit *models.HasilDiagnosaPenyakit
