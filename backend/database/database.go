@@ -246,8 +246,19 @@ func RecalculateRules() {
 	var rekamMediks []models.RekamMedik
 	DB.Find(&rekamMediks)
 
-	// Clean existing rules
-	DB.Exec("DELETE FROM Rule")
+	// Records that point at a deleted penyakit or gejala must not become
+	// rules, or the diagnosis would report a disease with no name/solution.
+	var penyakitIDs, gejalaIDs []uint
+	DB.Model(&models.Penyakit{}).Pluck("ID_Penyakit", &penyakitIDs)
+	DB.Model(&models.Gejala{}).Pluck("ID_Gejala", &gejalaIDs)
+	penyakitExists := make(map[uint]bool, len(penyakitIDs))
+	for _, id := range penyakitIDs {
+		penyakitExists[id] = true
+	}
+	gejalaExists := make(map[uint]bool, len(gejalaIDs))
+	for _, id := range gejalaIDs {
+		gejalaExists[id] = true
+	}
 
 	type RuleKey struct {
 		PenyakitID uint
@@ -255,8 +266,12 @@ func RecalculateRules() {
 		KategoriID uint
 	}
 	seen := make(map[RuleKey]bool)
+	var rules []models.Rule
 
 	for _, rm := range rekamMediks {
+		if !penyakitExists[rm.IDPenyakit] || !gejalaExists[rm.IDGejala] {
+			continue
+		}
 		key := RuleKey{
 			PenyakitID: rm.IDPenyakit,
 			GejalaID:   rm.IDGejala,
@@ -264,11 +279,26 @@ func RecalculateRules() {
 		}
 		if !seen[key] {
 			seen[key] = true
-			DB.Create(&models.Rule{
+			rules = append(rules, models.Rule{
 				KategoriID: rm.KategoriID,
 				IDPenyakit: rm.IDPenyakit,
 				IDGejala:   rm.IDGejala,
 			})
 		}
+	}
+
+	// Replace the rule table in one transaction so a consultation never sees
+	// it half rebuilt and two recalculations cannot interleave into duplicates.
+	err := DB.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Exec("DELETE FROM Rule").Error; err != nil {
+			return err
+		}
+		if len(rules) == 0 {
+			return nil
+		}
+		return tx.Create(&rules).Error
+	})
+	if err != nil {
+		log.Printf("Gagal menghitung ulang rules: %v", err)
 	}
 }
