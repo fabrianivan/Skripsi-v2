@@ -94,8 +94,8 @@ func (Rule) TableName() string {
 
 // KonsultasiRequest represents the input from the consultation form
 type KonsultasiRequest struct {
-	KategoriID uint                     `json:"kategori_id" binding:"required"`
-	Metode     int                      `json:"metode"` // 0: Segitiga, 1: Trapesium
+	KategoriID uint                    `json:"kategori_id" binding:"required"`
+	Metode     int                     `json:"metode"` // 0: Segitiga, 1: Trapesium
 	Gejala     []KonsultasiGejalaInput `json:"gejala" binding:"required"`
 }
 

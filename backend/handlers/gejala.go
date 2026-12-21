@@ -105,7 +105,10 @@ func CreateGejala(c *gin.Context) {
 		Max:          maxVal,
 	}
 
-	database.DB.Create(&g)
+	if err := database.DB.Create(&g).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": true, "error_msg": "Gagal menyimpan data"})
+		return
+	}
 	c.JSON(http.StatusOK, gin.H{"error": false, "data": g})
 }
 
@@ -142,7 +145,10 @@ func UpdateGejala(c *gin.Context) {
 	g.Min = minVal
 	g.Max = maxVal
 
-	database.DB.Save(&g)
+	if err := database.DB.Save(&g).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": true, "error_msg": "Gagal menyimpan data"})
+		return
+	}
 	c.JSON(http.StatusOK, gin.H{"error": false, "data": g})
 }
 

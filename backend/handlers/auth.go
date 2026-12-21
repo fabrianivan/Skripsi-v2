@@ -98,7 +98,7 @@ func AuthMiddleware() gin.HandlerFunc {
 		tokenString := parts[1]
 		token, err := jwt.Parse(tokenString, func(token *jwt.Token) (interface{}, error) {
 			return JwtSecret, nil
-		})
+		}, jwt.WithValidMethods([]string{jwt.SigningMethodHS256.Alg()}))
 
 		if err != nil || !token.Valid {
 			c.JSON(http.StatusUnauthorized, gin.H{"error": true, "error_msg": "Token kedaluwarsa atau tidak valid"})
@@ -186,7 +186,10 @@ func UpdateAdmin(c *gin.Context) {
 
 	admin.Name = strings.TrimSpace(input.Name)
 	admin.UsernameAdmin = strings.ToLower(strings.TrimSpace(input.Username))
-	database.DB.Save(&admin)
+	if err := database.DB.Save(&admin).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": true, "error_msg": "Gagal menyimpan data"})
+		return
+	}
 
 	c.JSON(http.StatusOK, gin.H{"error": false, "data": admin})
 }
@@ -205,9 +208,16 @@ func ResetPassword(c *gin.Context) {
 		return
 	}
 
-	hashed, _ := bcrypt.GenerateFromPassword([]byte(input.NewPassword), bcrypt.DefaultCost)
+	hashed, err := bcrypt.GenerateFromPassword([]byte(input.NewPassword), bcrypt.DefaultCost)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": true, "error_msg": "Gagal enkripsi password"})
+		return
+	}
 	admin.PasswordAdmin = string(hashed)
-	database.DB.Save(&admin)
+	if err := database.DB.Save(&admin).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": true, "error_msg": "Gagal menyimpan data"})
+		return
+	}
 
 	c.JSON(http.StatusOK, gin.H{"error": false, "message": "Password berhasil diubah"})
 }
