@@ -28,7 +28,10 @@ func ListPenyakit(c *gin.Context) {
 }
 
 func GetPenyakit(c *gin.Context) {
-	id := c.Param("id")
+	id, ok := paramID(c)
+	if !ok {
+		return
+	}
 	var p models.Penyakit
 	if err := database.DB.Preload("Kategori").First(&p, id).Error; err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": true, "error_msg": "Penyakit tidak ditemukan"})
@@ -64,7 +67,10 @@ func CreatePenyakit(c *gin.Context) {
 }
 
 func UpdatePenyakit(c *gin.Context) {
-	id := c.Param("id")
+	id, ok := paramID(c)
+	if !ok {
+		return
+	}
 	var p models.Penyakit
 	if err := database.DB.First(&p, id).Error; err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": true, "error_msg": "Penyakit tidak ditemukan"})
@@ -96,7 +102,10 @@ func UpdatePenyakit(c *gin.Context) {
 }
 
 func DeletePenyakit(c *gin.Context) {
-	id := c.Param("id")
+	id, ok := paramID(c)
+	if !ok {
+		return
+	}
 	database.DB.Delete(&models.Penyakit{}, id)
 	database.RecalculateRules()
 	c.JSON(http.StatusOK, gin.H{"error": false, "message": "Penyakit berhasil dihapus"})

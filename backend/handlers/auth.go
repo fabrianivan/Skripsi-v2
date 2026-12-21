@@ -165,7 +165,10 @@ func CreateAdmin(c *gin.Context) {
 }
 
 func UpdateAdmin(c *gin.Context) {
-	id := c.Param("id")
+	id, ok := paramID(c)
+	if !ok {
+		return
+	}
 	var admin models.Admin
 	if err := database.DB.First(&admin, id).Error; err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": true, "error_msg": "Admin tidak ditemukan"})
@@ -195,7 +198,10 @@ func UpdateAdmin(c *gin.Context) {
 }
 
 func ResetPassword(c *gin.Context) {
-	id := c.Param("id")
+	id, ok := paramID(c)
+	if !ok {
+		return
+	}
 	var admin models.Admin
 	if err := database.DB.First(&admin, id).Error; err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": true, "error_msg": "Admin tidak ditemukan"})
@@ -223,7 +229,10 @@ func ResetPassword(c *gin.Context) {
 }
 
 func DeleteAdmin(c *gin.Context) {
-	id := c.Param("id")
+	id, ok := paramID(c)
+	if !ok {
+		return
+	}
 	var count int64
 	database.DB.Model(&models.Admin{}).Count(&count)
 	if count <= 1 {

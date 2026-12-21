@@ -65,7 +65,10 @@ func GetGejalaTree(c *gin.Context) {
 }
 
 func GetGejala(c *gin.Context) {
-	id := c.Param("id")
+	id, ok := paramID(c)
+	if !ok {
+		return
+	}
 	var g models.Gejala
 	if err := database.DB.Preload("Kategori").First(&g, id).Error; err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": true, "error_msg": "Gejala tidak ditemukan"})
@@ -113,7 +116,10 @@ func CreateGejala(c *gin.Context) {
 }
 
 func UpdateGejala(c *gin.Context) {
-	id := c.Param("id")
+	id, ok := paramID(c)
+	if !ok {
+		return
+	}
 	var g models.Gejala
 	if err := database.DB.First(&g, id).Error; err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": true, "error_msg": "Gejala tidak ditemukan"})
@@ -153,7 +159,10 @@ func UpdateGejala(c *gin.Context) {
 }
 
 func DeleteGejala(c *gin.Context) {
-	id := c.Param("id")
+	id, ok := paramID(c)
+	if !ok {
+		return
+	}
 
 	// Check if this symptom is a parent to other symptoms
 	var childCount int64
