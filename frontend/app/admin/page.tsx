@@ -66,26 +66,26 @@ export default function AdminPage() {
     list_gejala: [],
   });
 
-  // Check auth on mount
-  useEffect(() => {
-    const token = getAuthToken();
-    if (!token) {
-      router.push("/login");
-      return;
-    }
-    setCurrentUser(getSavedAdmin());
-    loadAllData();
-  }, [router]);
+  const showMsg = (text: string, type: "success" | "error" = "success") => {
+    setFeedback({ type, text });
+    setTimeout(() => setFeedback(null), 4000);
+  };
 
   const loadAllData = async () => {
+    let loadError: string | null = null;
+    const orEmpty = <T,>(p: Promise<T[]>) =>
+      p.catch((err: Error) => {
+        loadError = loadError || err.message;
+        return [] as T[];
+      });
     try {
       const [adm, kat, pen, gej, rm, r] = await Promise.all([
-        api.getAdmins().catch(() => []),
-        api.getKategori().catch(() => []),
-        api.getPenyakit().catch(() => []),
-        api.getAllGejala().catch(() => []),
-        api.getRekamMedik().catch(() => []),
-        api.getRules().catch(() => []),
+        orEmpty(api.getAdmins()),
+        orEmpty(api.getKategori()),
+        orEmpty(api.getPenyakit()),
+        orEmpty(api.getAllGejala()),
+        orEmpty(api.getRekamMedik()),
+        orEmpty(api.getRules()),
       ]);
       setAdmins(adm);
       setKategoris(kat);
@@ -96,12 +96,26 @@ export default function AdminPage() {
     } catch (err) {
       console.error(err);
     }
+    if (loadError) {
+      // fetchWithAuth drops the token on 401: the session expired.
+      if (!getAuthToken()) {
+        router.push("/login");
+        return;
+      }
+      showMsg(`Gagal memuat data: ${loadError}`, "error");
+    }
   };
 
-  const showMsg = (text: string, type: "success" | "error" = "success") => {
-    setFeedback({ type, text });
-    setTimeout(() => setFeedback(null), 4000);
-  };
+  // Check auth on mount
+  useEffect(() => {
+    const token = getAuthToken();
+    if (!token) {
+      router.push("/login");
+      return;
+    }
+    setCurrentUser(getSavedAdmin());
+    loadAllData();
+  }, [router]);
 
   // ADMIN ACTIONS
   const handleCreateAdmin = async (e: React.FormEvent) => {

@@ -145,6 +145,20 @@ async function fetchWithAuth(endpoint: string, options: RequestInit = {}) {
 
   const data = await res.json();
   if (!res.ok) {
+    // An expired or invalid token cannot recover; drop it so the admin page
+    // sends the user back to the login form instead of showing empty tables.
+    if (res.status === 401) removeAuthToken();
+    throw new Error(data.error_msg || `Error HTTP ${res.status}`);
+  }
+  return data;
+}
+
+// Public GET: throw on an HTTP error so callers can show it instead of
+// silently rendering an empty list.
+async function fetchPublic(endpoint: string) {
+  const res = await fetch(`${API_BASE_URL}${endpoint}`);
+  const data = await res.json();
+  if (!res.ok || data.error) {
     throw new Error(data.error_msg || `Error HTTP ${res.status}`);
   }
   return data;
@@ -153,36 +167,31 @@ async function fetchWithAuth(endpoint: string, options: RequestInit = {}) {
 export const api = {
   // Public
   getKategori: async (): Promise<Kategori[]> => {
-    const res = await fetch(`${API_BASE_URL}/kategori`);
-    const data = await res.json();
+    const data = await fetchPublic(`/kategori`);
     return data.data || [];
   },
 
   getPenyakit: async (kategoriId?: number): Promise<Penyakit[]> => {
     const query = kategoriId ? `?kategori_id=${kategoriId}` : "";
-    const res = await fetch(`${API_BASE_URL}/penyakit${query}`);
-    const data = await res.json();
+    const data = await fetchPublic(`/penyakit${query}`);
     return data.data || [];
   },
 
   getGejalaTree: async (kategoriId?: number): Promise<Gejala[]> => {
     const query = kategoriId ? `?kategori_id=${kategoriId}` : "?kategori_id=1";
-    const res = await fetch(`${API_BASE_URL}/gejala/tree${query}`);
-    const data = await res.json();
+    const data = await fetchPublic(`/gejala/tree${query}`);
     return data.data || [];
   },
 
   getAllGejala: async (kategoriId?: number): Promise<Gejala[]> => {
     const query = kategoriId ? `?kategori_id=${kategoriId}` : "";
-    const res = await fetch(`${API_BASE_URL}/gejala${query}`);
-    const data = await res.json();
+    const data = await fetchPublic(`/gejala${query}`);
     return data.data || [];
   },
 
   getRules: async (kategoriId?: number): Promise<RuleItem[]> => {
     const query = kategoriId ? `?kategori_id=${kategoriId}` : "";
-    const res = await fetch(`${API_BASE_URL}/rules${query}`);
-    const data = await res.json();
+    const data = await fetchPublic(`/rules${query}`);
     return data.data || [];
   },
 
